@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unity — Sound beyond ordinary</title>
+<link rel="icon" href="data:,"><link rel="preload" href="inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css">
+
+<body class="loading">
+<div id="loader">
+ <div id="meter" role="progressbar" aria-label="Loading Unity" aria-valuenow="0">
+  <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="73"/><circle id="loaded" cx="80" cy="80" r="73" pathLength="100"/></svg>
+  <img src="Unity.svg" alt="Unity" width="72" height="32">
+  <span>0%</span>
+ </div>
+ <div id="failure" hidden role="alert">Couldn’t load the experience.<button class="pill">Try again</button></div>
+</div>
+<main inert>
+<header><button data-frame="0" aria-label="Unity home"><img src="Unity.svg" alt="Unity"></button>
+<nav id="chapters"><button data-frame="1">Overview</button><button data-frame="5">Design</button><button data-frame="11.35">Technology</button><button data-frame="15.1">Experience</button></nav>
+<button class="pill" data-frame="16.35">Buy now</button>
+<button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="chapters"></button></header>
+<canvas id="air" aria-hidden="true"></canvas><div id="shadow"></div><canvas id="product" aria-label="Unity wireless earbuds and charging case"></canvas>
+<section id="hero"><h1>Sound beyond ordinary</h1><p>Designed to change the way you experience sound</p>
+<button data-frame="1" class="pill">Discover the sound</button></section>
+<button id="hint" data-frame="1"><i></i>Scroll to learn more</button>
+<section class="copy"><h2>Meet your<br> new sound</h2><p>A seamless balance of technology,<br> design and everyday experience</p></section>
+<section class="copy"><h2>Designed<br> around you</h2><p>A refined silhouette, carefully considered<br> materials and a form designed<br> for everyday comfort</p></section>
+<section class="copy"><h2>Beyond<br> the surface</h2><p>Discover the engineering<br> behind the experience</p></section>
+<section class="copy engineering"><h2>Engineered<br> from within</h2><p>Every component<br> has its purpose</p></section>
+<section class="copy experience"><h2>Feel every<br> frequency</h2><p>Experience sound in a whole<br> new dimension</p></section>
+<section id="offer"><h2>Make it yours</h2><p>A new way to experience sound</p><button class="pill" data-frame="0">Get your Unity</button></section>
+<svg id="blueprint" aria-hidden="true"><path id="leader" pathLength="1"/><circle stroke="white"/><circle fill="white"/></svg>
+<div id="pins"></div><div id="legend" role="status"><strong></strong><p></p></div>
+<div class="num" id="inside">03<span>Technology</span></div>
+<div class="num" id="experience">04<span>Experience</span></div>
+<svg id="markers" aria-hidden="true"><defs><linearGradient id="tail"><stop stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<g id="progress"><path id="arc" fill="none" stroke="url(#tail)"/><circle id="dot" r="6" fill="white"/></g></svg>
+<div id="start" class="num">01<span>Overview</span></div><div class="num" id="end">02<span>Design</span></div>
+<svg id="leaders" aria-hidden="true"></svg>
+<div class="tag">Touch surface</div><div class="tag">Ergonomic design</div><div class="tag">Precision finish</div><div class="tag">Soft silicone tips</div>
+
+</main>
+<script type="module">
+const loader=document.querySelector('#loader'),meter=document.querySelector('#meter')
+const ring=document.querySelector('#loaded'),label=meter.querySelector('span')
+const progress={model:0,code:0,assets:0,scene:0}
+function update(part,value){
+ progress[part]=value
+ const n=Math.floor(Object.values(progress).reduce((a,b)=>a+b,0))
+ meter.setAttribute('aria-valuenow',n)
+ label.textContent=n+'%'
+ ring.style.strokeDashoffset=100-n
+}
+async function model(){
+ const response=await fetch('model.web.glb')
+ if(!response.ok)throw Error('Model HTTP '+response.status)
+ if(!response.body){const bytes=await response.arrayBuffer();update('model',80);return bytes}
+ const reader=response.body.getReader(),chunks=[]
+ let received=0,total=0
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  chunks.push(value)
+  received+=value.length
+  // The GLB header gives the decoded size even with chunked or compressed HTTP.
+  if(!total&&received>=12){
+   const header=new Uint8Array(12)
+   let at=0
+   for(const chunk of chunks){
+    const piece=chunk.subarray(0,12-at)
+    header.set(piece,at);at+=piece.length
+   }
+   total=new DataView(header.buffer).getUint32(8,true)
+  }
+  if(total)update('model',80*Math.min(1,received/total))
+ }
+ if(!total||received!==total)throw Error('Incomplete GLB')
+ const bytes=new Uint8Array(received)
+ let offset=0
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+ return bytes.buffer
+}
+async function start(){
+ const [bytes,app]=await Promise.all([
+  model(),
+  import('./main.js').then(app=>{update('code',10);return app}),
+  Promise.all([document.fonts.ready,document.querySelector('#meter img').decode()]).then(()=>update('assets',4))
+ ])
+ await app.initialize(bytes,()=>update('scene',4))
+ update('scene',6)
+ document.querySelector('main').inert=false
+ document.body.classList.remove('loading')
+ loader.classList.add('done')
+ setTimeout(()=>loader.remove(),650)
+}
+start().catch(error=>{
+ console.error(error)
+ meter.hidden=true
+ document.querySelector('#failure').hidden=false
+ document.querySelector('#failure button').onclick=()=>location.reload()
+})
+</script></body></html>
+
+
