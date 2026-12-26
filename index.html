@@ -275,6 +275,11 @@ body.loading{height:100%;overflow:hidden}
 
 
 header img{height:auto}
+
+@media(prefers-reduced-motion:no-preference){
+ #air{transition:transform .65s ease-out}
+ #air.resting{transform:scale(1.035);transition-duration:18s}
+}
 </style>
 </head>
 <body class="loading">
@@ -424,12 +429,17 @@ async function model(){
 
 async function start(){
  try{
-  const [bytes,app]=await Promise.all([
+  const [bytes,[app,atlas]]=await Promise.all([
    model(),
-   import('./main.js?v=661042').then(app=>{update('code',10);return app}),
+   import('./main.js?v=661264').then(async app=>{
+    update('code',7)
+    const atlas=await app.prepareStudio()
+    update('code',10)
+    return [app,atlas]
+   }),
    Promise.all([document.fonts.ready,$('#meter img').decode().catch(()=>{})]).then(()=>update('assets',4))
   ])
-  await app.initialize(bytes,()=>update('scene',4))
+  await app.initialize(bytes,atlas,(stage=4)=>update('scene',stage))
   scene=app
   update('scene',6)
   document.body.classList.remove('loading')
