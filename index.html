@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta name="description" content="Explore Unity wireless earbuds in interactive 3D. Discover the design, see the components inside and experience every frequency."><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unity — Sound beyond ordinary</title>
-<link rel="icon" href="data:,"><link rel="preload" href="inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="product.webp" as="image" fetchpriority="high"><style>@font-face{font-family:Inter;src:url(inter-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+<link rel="preload" as="fetch" href="model.web.glb" crossorigin="anonymous" fetchpriority="high">
+<link rel="icon" href="data:,"><link rel="preload" href="inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Inter;src:url(inter-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0}
 html{--gutter:max(15px,1.04vw);background:#0b0c10;color:#e5e9f6;scrollbar-width:none;--u:min(.052083333vw,.088574vh)}
 ::-webkit-scrollbar{display:none}
@@ -271,25 +272,10 @@ body.loading{height:100%;overflow:hidden}
 
 
 header img{height:auto}
-body.preview{height:100%;overflow:hidden}
-#cover{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:#040810}
-#cover::before{content:"";position:absolute;inset:-3%;background:url(air.webp) center/cover}
-#cover img{position:absolute;top:var(--case-top);left:50%;width:var(--case-width);height:auto;transform:translateX(-50%)}
-.preview canvas{visibility:hidden}
-@media(prefers-reduced-motion:no-preference){
- #cover::before{animation:breathe 12s ease-in-out infinite alternate}
- @keyframes breathe{to{transform:scale(1.055) rotate(-2deg)}}
-}
-#loader[hidden]{display:none}
-#loader:not(.failed){inset:auto var(--gutter) max(var(--gutter),env(safe-area-inset-bottom)) auto;pointer-events:none;background:transparent;z-index:4}
-#loader #meter{width:72px;background:#060e20cc;border-radius:50%}
-#meter img{display:none}
-#meter span{top:50%;transform:translateY(-50%);font-variant-numeric:tabular-nums}
-
 </style>
 </head>
-<body class="preview">
-<div id="loader" hidden>
+<body>
+<div id="loader">
  <div id="meter" role="progressbar" aria-label="Loading Unity" aria-valuenow="0">
   <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="73"></circle><circle id="loaded" cx="80" cy="80" r="73" pathLength="100"></circle></svg>
   <img src="Unity.svg" alt="Unity" width="72" height="32">
@@ -297,12 +283,11 @@ body.preview{height:100%;overflow:hidden}
  </div>
  <div id="failure" hidden role="alert">Couldn’t load the experience.<button class="pill">Try again</button></div>
 </div>
-<main>
+<main inert>
 <header><button data-frame="0" aria-label="Unity home"><img src="Unity.svg" width="76" height="34" alt="Unity"></button>
 <nav id="chapters"><button data-frame="1">Overview</button><button data-frame="5">Design</button><button data-frame="11.35">Technology</button><button data-frame="15.1">Experience</button></nav>
 <button class="pill" data-frame="16.35">Buy now</button>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="chapters"></button></header>
-<div id="cover" aria-hidden="true"><img src="product.webp" alt="" width="1600" height="910" fetchpriority="high"></div>
 <canvas id="air" aria-hidden="true"></canvas><div id="shadow"></div><canvas id="product" aria-label="Unity wireless earbuds and charging case"></canvas>
 <section id="hero"><h1>Sound beyond ordinary</h1><p>Designed to change the way you experience sound</p>
 <button data-frame="1" class="pill">Discover the sound</button></section>
@@ -326,17 +311,7 @@ body.preview{height:100%;overflow:hidden}
 </main>
 <script type="module">const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let scene,starting=false,pendingFrame=null,delta=0
-function fit(){
- const main=$('main'),w=main.clientWidth,h=main.clientHeight
- main.classList.toggle('stacked',w/h<1.22)
- main.classList.toggle('short',h<720||w/h>.73)
- const adaptive=w<1200||h<620
- main.style.setProperty('--case-width',Math.min(w*(w/h<1.22 ? .925 : adaptive ? .515 : .48),h*.92)/.9+'px')
- main.style.setProperty('--case-top',w/h<1.22?'79.5%':adaptive?'74%':'72%')
-}
-fit()
-addEventListener('resize',fit)
+let scene
 function glyphScan(letters,delay,interval,duration){
  let raf
  function reset(){
@@ -444,75 +419,31 @@ async function model(){
  return bytes.buffer
 }
 
-// The first screen is interactive without WebGL. Replay input received during startup.
-const intent=new AbortController()
-const listen=(type,fn)=>addEventListener(type,fn,{passive:true,signal:intent.signal})
-function start(){
- if(starting||scene)return
- starting=true
- const show=setTimeout(()=>{loader.hidden=false},180)
- Promise.all([
-  model(),
-  import('./main.js?v=660490').then(app=>{update('code',10);return app}),
-  Promise.all([document.fonts.ready,$('#cover img').decode().catch(()=>{})]).then(()=>update('assets',4))
- ]).then(async ([bytes,app])=>{
+async function start(){
+ try{
+  const [bytes,app]=await Promise.all([
+   model(),
+   import('./main.js?v=660381').then(app=>{update('code',10);return app}),
+   Promise.all([document.fonts.ready,$('#meter img').decode().catch(()=>{})]).then(()=>update('assets',4))
+  ])
   await app.initialize(bytes,()=>update('scene',4))
-  clearTimeout(show)
-  update('scene',6)
-  intent.abort()
   scene=app
+  update('scene',6)
   scene.pause(false)
-  document.body.classList.remove('preview')
+  $('main').inert=false
   loader.classList.add('done')
-  setTimeout(()=>{loader.remove();$('#cover')?.remove()},650)
-  if(pendingFrame!==null)scene.navigate(pendingFrame)
-  else if(delta)scene.moveBy(delta)
-  if($('header').classList.contains('open'))scene.pause(true)
- }).catch(error=>{
+  setTimeout(()=>loader.remove(),650)
+ }catch(error){
   console.error(error)
-  clearTimeout(show)
-  loader.hidden=false
-  loader.classList.add('failed')
   meter.hidden=true
   $('#failure').hidden=false
   $('#failure button').onclick=()=>location.reload()
- })
+ }
 }
 for(const button of all('[data-frame]'))button.onclick=()=>{
  toggleMenu(false)
- const f=Number(button.dataset.frame)
- if(scene)return scene.navigate(f)
- pendingFrame=f
- if(f)start()
+ scene?.navigate(Number(button.dataset.frame))
 }
-function scrollIntent(d){
- if(!d||$('header').classList.contains('open'))return
- pendingFrame=null
- delta=Math.max(-innerHeight,Math.min(innerHeight,delta+d))
- start()
-}
-listen('wheel',e=>{if(!e.ctrlKey)scrollIntent(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:.85))})
-let finger
-listen('touchstart',e=>{
- finger=e.touches[0].clientY
- if(!e.target.closest('header'))start()
-})
-listen('touchmove',e=>{
- if(e.touches.length!==1)return
- const y=e.touches[0].clientY
- scrollIntent(finger-y)
- finger=y
-})
-listen('keydown',e=>{
- if(e.target.closest('button')||e.metaKey||e.ctrlKey)return
- scrollIntent(({ArrowDown:90,ArrowUp:-90,PageUp:-innerHeight,PageDown:innerHeight,' ':innerHeight*.8})[e.key])
-})
-listen('pointermove',e=>{
- if(e.pointerType==='mouse'&&(e.movementX||e.movementY)&&!$('header').classList.contains('open'))start()
-})
-const preview=$('#cover img')
-preview.onerror=start
-if(preview.complete&&!preview.naturalWidth)start
-
+start()
 </script>
 </body></html>
