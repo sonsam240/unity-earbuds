@@ -43,6 +43,7 @@ const progress={model:0,code:0,assets:0,scene:0}
 function update(part,value){
  progress[part]=value
  const n=Math.floor(Object.values(progress).reduce((a,b)=>a+b,0))
+ if(n===Number(meter.getAttribute('aria-valuenow')))return
  meter.setAttribute('aria-valuenow',n)
  label.textContent=n+'%'
  ring.style.strokeDashoffset=100-n
