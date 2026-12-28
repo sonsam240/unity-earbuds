@@ -429,9 +429,11 @@ async function model(){
 
 async function start(){
  try{
-  const [bytes,[app,atlas]]=await Promise.all([
-   model(),
-   import('./main.js?v=661264').then(async app=>{
+  const bytes=model()
+  const code=import('./main.js?v=663310')
+  const [decoded,[app,atlas]]=await Promise.all([
+   Promise.all([bytes,code]).then(([data,app])=>app.decodeModel(data)),
+   code.then(async app=>{
     update('code',7)
     const atlas=await app.prepareStudio()
     update('code',10)
@@ -439,7 +441,7 @@ async function start(){
    }),
    Promise.all([document.fonts.ready,$('#meter img').decode().catch(()=>{})]).then(()=>update('assets',4))
   ])
-  await app.initialize(bytes,atlas,(stage=4)=>update('scene',stage))
+  await app.initialize(decoded,atlas,(stage=4)=>update('scene',stage))
   scene=app
   update('scene',6)
   document.body.classList.remove('loading')
