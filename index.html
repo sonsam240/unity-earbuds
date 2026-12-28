@@ -292,12 +292,20 @@ header img{height:auto}
  <div id="failure" hidden role="alert">Couldn’t load the experience.<button class="pill">Try again</button></div>
 </div>
 <main inert>
+<script>
+{
+ const root=document.currentScript.parentElement
+ const ratio=innerWidth/innerHeight
+ root.classList.toggle('stacked',ratio<1.22)
+ root.classList.toggle('short',innerHeight<720||ratio>.73)
+}
+</script>
 <header><button data-frame="0" aria-label="Unity home"><img src="Unity.svg" width="76" height="34" alt="Unity"></button>
 <nav id="chapters"><button data-frame="1">Overview</button><button data-frame="5">Design</button><button data-frame="11.35">Technology</button><button data-frame="15.1">Experience</button></nav>
 <button class="pill" data-frame="16.35">Buy now</button>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="chapters"></button></header>
 <canvas id="air" aria-hidden="true"></canvas><div id="shadow"></div><canvas id="product" aria-label="Unity wireless earbuds and charging case"></canvas>
-<section id="hero"><h1>Sound beyond ordinary</h1><p>Designed to change the way you experience sound</p>
+<section id="hero"><h1><span class="mask"><span>Sound</span></span> <span class="mask"><span>beyond</span></span> <span class="mask"><span>ordinary</span></span></h1><p><span class="mask"><span>Designed</span></span> <span class="mask"><span>to</span></span> <span class="mask"><span>change</span></span> <span class="mask"><span>the</span></span> <span class="mask"><span>way</span></span> <span class="mask"><span>you</span></span> <span class="mask"><span>experience</span></span> <span class="mask"><span>sound</span></span></p>
 <button data-frame="1" class="pill">Discover the sound</button></section>
 <button id="hint" data-frame="1"><i></i>Scroll to learn more</button>
 <section class="copy"><h2>Meet your<br> new sound</h2><p>A seamless balance of technology,<br> design and everyday experience</p></section>
@@ -430,7 +438,7 @@ async function model(){
 async function start(){
  try{
   const bytes=model()
-  const code=import('./main.js?v=663310')
+  const code=import('./main.js?v=663373')
   const [decoded,[app,atlas]]=await Promise.all([
    Promise.all([bytes,code]).then(([data,app])=>app.decodeModel(data)),
    code.then(async app=>{
